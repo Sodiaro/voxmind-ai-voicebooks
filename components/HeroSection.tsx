@@ -1,8 +1,13 @@
+"use client";
+
 import React from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
+import { SignInButton, useUser } from '@clerk/nextjs'
 
 const HeroSection = () => {
+    const { isSignedIn } = useUser();
+
     return (
         <section className="wrapper mb-10 md:mb-16">
             <div className="library-hero-card">
@@ -13,10 +18,19 @@ const HeroSection = () => {
                             Convert your books into interactive AI conversations. <br className="hidden md:block" />
                             Listen, learn, and discuss your favorite reads.
                         </p>
-                        <Link href="/books/new" className="library-cta-primary mt-4 flex items-center justify-center">
-                            <span className="text-3xl font-light mb-1 mr-2">+</span>
-                            <span className="text-[#212a3b]">Add new book</span>
-                        </Link>
+                        {isSignedIn ? (
+                            <Link href="/books/new" className="library-cta-primary mt-4 flex items-center justify-center">
+                                <span className="text-3xl font-light mb-1 mr-2">+</span>
+                                <span className="text-[#212a3b]">Add new book</span>
+                            </Link>
+                        ) : (
+                            <SignInButton mode="modal">
+                                <button type="button" className="library-cta-primary mt-4 flex items-center justify-center">
+                                    <span className="text-3xl font-light mb-1 mr-2">+</span>
+                                    <span className="text-[#212a3b]">Add new book</span>
+                                </button>
+                            </SignInButton>
+                        )}
                     </div>
 
                     <div className="library-hero-illustration-desktop">

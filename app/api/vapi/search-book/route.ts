@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
+import { auth } from "@clerk/nextjs/server";
 
 import { searchBookSegments } from "@/lib/actions/book.actions";
 
-async function processBookSearch(bookId: unknown, query: unknown) {
+async function processBookSearch(bookId: unknown, clerkId: string, query: unknown) {
 	if (bookId == null || query == null || query === "") {
 		return { result: "Missing bookId or query" };
 	}
@@ -19,7 +20,7 @@ async function processBookSearch(bookId: unknown, query: unknown) {
 		return { result: "Missing bookId or query" };
 	}
 
-	const searchResult = await searchBookSegments(bookIdStr, queryStr, 3);
+	const searchResult = await searchBookSegments(bookIdStr, clerkId, queryStr, 3);
 
 	if (!searchResult.success || !searchResult.data?.length) {
 		return { result: "No information found about this topic in the book." };
@@ -50,6 +51,12 @@ function parseArgs(args: unknown): Record<string, unknown> {
 
 export async function POST(request: Request) {
 	try {
+		const { userId } = await auth();
+
+		if (!userId) {
+			return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+		}
+
 		const body = await request.json();
 
 		console.log("Vapi search-book request:", JSON.stringify(body, null, 2));
@@ -63,7 +70,7 @@ export async function POST(request: Request) {
 			const parsed = parseArgs(parameters);
 
 			if (name === "searchBook") {
-				const result = await processBookSearch(parsed.bookId, parsed.query);
+				const result = await processBookSearch(parsed.bookId, userId, parsed.query);
 				return NextResponse.json(result);
 			}
 
@@ -84,7 +91,7 @@ export async function POST(request: Request) {
 			const args = parseArgs(func?.arguments);
 
 			if (name === "searchBook") {
-				const searchResult = await processBookSearch(args.bookId, args.query);
+				const searchResult = await processBookSearch(args.bookId, userId, args.query);
 				results.push({ toolCallId: id, ...searchResult });
 			} else {
 				results.push({ toolCallId: id, result: `Unknown function: ${name}` });

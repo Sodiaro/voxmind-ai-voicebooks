@@ -3,6 +3,8 @@
 import { EndSessionResult, StartSessionResult } from "@/types";
 import { connectToDatabase } from "@/database/mongoose";
 import VoiceSession from "@/database/models/voice-session.model";
+import Book from "@/database/models/book.model";
+import { auth } from "@clerk/nextjs/server";
 
 export const startVoiceSession = async (
 	clerkId: string,
@@ -10,6 +12,18 @@ export const startVoiceSession = async (
 ): Promise<StartSessionResult> => {
 	try {
 		await connectToDatabase();
+
+		const { userId } = await auth();
+
+		if (!userId || userId !== clerkId) {
+			return { success: false, error: "Unauthorized" };
+		}
+
+		const book = await Book.findOne({ _id: bookId, clerkId: userId }).lean();
+
+		if (!book) {
+			return { success: false, error: "Book not found." };
+		}
 
 		const { getUserPlan } = await import("@/lib/subscription.server");
 		const { PLAN_LIMITS, getCurrentBillingPeriodStart } =
@@ -64,10 +78,19 @@ export const endVoiceSession = async (
 	try {
 		await connectToDatabase();
 
-		const result = await VoiceSession.findByIdAndUpdate(sessionId, {
-			endedAt: new Date(),
-			durationSeconds,
-		});
+		const { userId } = await auth();
+
+		if (!userId) {
+			return { success: false, error: "Unauthorized" };
+		}
+
+		const result = await VoiceSession.findOneAndUpdate(
+			{ _id: sessionId, clerkId: userId },
+			{
+				endedAt: new Date(),
+				durationSeconds,
+			},
+		);
 
 		if (!result) return { success: false, error: "Voice session not found." };
 

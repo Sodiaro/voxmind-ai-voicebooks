@@ -133,8 +133,9 @@ export const VAPI_DASHBOARD_CONFIG = {
 };
 
 export const CLERK_AUTH_APPEARANCE_OVERRIDE = {
-    rootBox: 'mx-auto',
-    card: 'shadow-none border-none rounded-xl bg-transparent',
+    rootBox: 'w-full mx-auto',
+    card: 'w-full shadow-none border-none rounded-none bg-transparent !p-0',
+    header: 'text-center',
     headerTitle: '!text-2xl font-bold text-[#212a3b]',
     headerSubtitle: '!mt-3 !text-sm text-[#3d485e]',
     socialButtonsBlockButton:

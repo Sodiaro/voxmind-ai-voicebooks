@@ -6,17 +6,28 @@ import {escapeRegex, generateSlug, serializeData} from "@/lib/utils";
 import Book from "@/database/models/book.model";
 import BookSegment from "@/database/models/book-segment.model";
 import mongoose from "mongoose";
+import {auth} from "@clerk/nextjs/server";
 
 export const getAllBooks = async (search?: string) => {
     try {
         await connectToDatabase();
 
-        let query = {};
+        const { userId } = await auth();
+
+        if (!userId) {
+            return {
+                success: true,
+                data: []
+            }
+        }
+
+        let query: Record<string, unknown> = { clerkId: userId };
 
         if (search) {
             const escapedSearch = escapeRegex(search);
             const regex = new RegExp(escapedSearch, 'i');
             query = {
+                clerkId: userId,
                 $or: [
                     { title: { $regex: regex } },
                     { author: { $regex: regex } },
@@ -42,9 +53,17 @@ export const checkBookExists = async (title: string) => {
     try {
         await connectToDatabase();
 
+        const { userId } = await auth();
+
+        if (!userId) {
+            return {
+                exists: false,
+            }
+        }
+
         const slug = generateSlug(title);
 
-        const existingBook = await Book.findOne({slug}).lean();
+        const existingBook = await Book.findOne({ clerkId: userId, slug }).lean();
 
         if(existingBook) {
             return {
@@ -68,9 +87,15 @@ export const createBook = async (data: CreateBook) => {
     try {
         await connectToDatabase();
 
+        const { userId } = await auth();
+
+        if (!userId || userId !== data.clerkId) {
+            return { success: false, error: "Unauthorized" };
+        }
+
         const slug = generateSlug(data.title);
 
-        const existingBook = await Book.findOne({slug}).lean();
+        const existingBook = await Book.findOne({ clerkId: userId, slug }).lean();
 
         if(existingBook) {
             return {
@@ -82,13 +107,6 @@ export const createBook = async (data: CreateBook) => {
 
         const { getUserPlan } = await import("@/lib/subscription.server");
         const { PLAN_LIMITS } = await import("@/lib/subscription-constants");
-
-        const { auth } = await import("@clerk/nextjs/server");
-        const { userId } = await auth();
-
-        if (!userId || userId !== data.clerkId) {
-            return { success: false, error: "Unauthorized" };
-        }
 
         const plan = await getUserPlan();
         const limits = PLAN_LIMITS[plan];
@@ -126,7 +144,13 @@ export const getBookBySlug = async (slug: string) => {
     try {
         await connectToDatabase();
 
-        const book = await Book.findOne({ slug }).lean();
+        const { userId } = await auth();
+
+        if (!userId) {
+            return { success: false, error: 'Unauthorized' };
+        }
+
+        const book = await Book.findOne({ clerkId: userId, slug }).lean();
 
         if (!book) {
             return { success: false, error: 'Book not found' };
@@ -148,6 +172,18 @@ export const saveBookSegments = async (bookId: string, clerkId: string, segments
     try {
         await connectToDatabase();
 
+        const { userId } = await auth();
+
+        if (!userId || userId !== clerkId) {
+            return { success: false, error: "Unauthorized" };
+        }
+
+        const book = await Book.findOne({ _id: bookId, clerkId: userId }).lean();
+
+        if (!book) {
+            return { success: false, error: "Book not found" };
+        }
+
         console.log('Saving book segments...');
 
         const segmentsToInsert = segments.map(({ text, segmentIndex, pageNumber, wordCount }) => ({
@@ -156,7 +192,7 @@ export const saveBookSegments = async (bookId: string, clerkId: string, segments
 
         await BookSegment.insertMany(segmentsToInsert);
 
-        await Book.findByIdAndUpdate(bookId, { totalSegments: segments.length });
+        await Book.findOneAndUpdate({ _id: bookId, clerkId: userId }, { totalSegments: segments.length });
 
         console.log('Book segments saved successfully.');
 
@@ -174,7 +210,7 @@ export const saveBookSegments = async (bookId: string, clerkId: string, segments
     }
 }
 
-export const searchBookSegments = async (bookId: string, query: string, limit: number = 5) => {
+export const searchBookSegments = async (bookId: string, clerkId: string, query: string, limit: number = 5) => {
     try {
         await connectToDatabase();
 
@@ -185,6 +221,7 @@ export const searchBookSegments = async (bookId: string, query: string, limit: n
         let segments: Record<string, unknown>[] = [];
         try {
             segments = await BookSegment.find({
+                clerkId,
                 bookId: bookObjectId,
                 $text: { $search: query },
             })
@@ -201,6 +238,7 @@ export const searchBookSegments = async (bookId: string, query: string, limit: n
             const pattern = keywords.map(escapeRegex).join('|');
 
             segments = await BookSegment.find({
+                clerkId,
                 bookId: bookObjectId,
                 content: { $regex: pattern, $options: 'i' },
             })
