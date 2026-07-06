@@ -6,7 +6,6 @@ import {escapeRegex, generateSlug, serializeData} from "@/lib/utils";
 import Book from "@/database/models/book.model";
 import BookSegment from "@/database/models/book-segment.model";
 import mongoose from "mongoose";
-import {getUserPlan} from "@/lib/subscription.server";
 
 export const getAllBooks = async (search?: string) => {
     try {
@@ -81,7 +80,6 @@ export const createBook = async (data: CreateBook) => {
             }
         }
 
-        // Todo: Check subscription limits before creating a book
         const { getUserPlan } = await import("@/lib/subscription.server");
         const { PLAN_LIMITS } = await import("@/lib/subscription-constants");
 
@@ -176,7 +174,6 @@ export const saveBookSegments = async (bookId: string, clerkId: string, segments
     }
 }
 
-// Searches book segments using MongoDB text search with regex fallback
 export const searchBookSegments = async (bookId: string, query: string, limit: number = 5) => {
     try {
         await connectToDatabase();
@@ -185,7 +182,6 @@ export const searchBookSegments = async (bookId: string, query: string, limit: n
 
         const bookObjectId = new mongoose.Types.ObjectId(bookId);
 
-        // Try MongoDB text search first (requires text index)
         let segments: Record<string, unknown>[] = [];
         try {
             segments = await BookSegment.find({
@@ -197,11 +193,9 @@ export const searchBookSegments = async (bookId: string, query: string, limit: n
                 .limit(limit)
                 .lean();
         } catch {
-            // Text index may not exist — fall through to regex fallback
             segments = [];
         }
 
-        // Fallback: regex search matching ANY keyword
         if (segments.length === 0) {
             const keywords = query.split(/\s+/).filter((k) => k.length > 2);
             const pattern = keywords.map(escapeRegex).join('|');

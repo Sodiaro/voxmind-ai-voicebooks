@@ -8,32 +8,27 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-// Serialize Mongoose documents to plain JSON objects (strips ObjectId, Date, etc.)
 export const serializeData = <T>(data: T): T => JSON.parse(JSON.stringify(data));
 
-// Auto generate slug
 export function generateSlug(text: string): string {
   return text
-      .replace(/\.[^/.]+$/, '') // Remove file extension (.pdf, .txt, etc.)
-      .toLowerCase() // Convert to lowercase
-      .trim() // Remove whitespace from both ends
-      .replace(/[^\w\s-]/g, '') // Remove special characters (keep letters, numbers, spaces, hyphens)
-      .replace(/[\s_]+/g, '-') // Replace spaces and underscores with hyphens
-      .replace(/^-+|-+$/g, ''); // Remove leading/trailing hyphens
+      .replace(/\.[^/.]+$/, '')
+      .toLowerCase()
+      .trim()
+      .replace(/[^\w\s-]/g, '')
+      .replace(/[\s_]+/g, '-')
+      .replace(/^-+|-+$/g, '');
 }
 
-// Escape regex special characters to prevent ReDoS attacks
 export const escapeRegex = (str: string): string => {
   return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 };
 
-// Splits text content into segments for MongoDB storage and search
 export const splitIntoSegments = (
     text: string,
-    segmentSize: number = 500, // Maximum words per segment
-    overlapSize: number = 50, // Words to overlap between segments for context
+    segmentSize: number = 500,
+    overlapSize: number = 50,
 ): TextSegment[] => {
-  // Validate parameters to prevent infinite loops
   if (segmentSize <= 0) {
     throw new Error('segmentSize must be greater than 0');
   }
@@ -67,23 +62,18 @@ export const splitIntoSegments = (
   return segments;
 };
 
-// Get voice data by persona key or voice ID
 export const getVoice = (persona?: string) => {
   if (!persona) return voiceOptions[DEFAULT_VOICE];
 
-  // Find by voice ID
   const voiceEntry = Object.values(voiceOptions).find((v) => v.id === persona);
   if (voiceEntry) return voiceEntry;
 
-  // Find by key
   const voiceByKey = voiceOptions[persona as keyof typeof voiceOptions];
   if (voiceByKey) return voiceByKey;
 
-  // Default fallback
   return voiceOptions[DEFAULT_VOICE];
 };
 
-// Format duration in seconds to MM:SS format
 export const formatDuration = (seconds: number): string => {
   const mins = Math.floor(seconds / 60);
   const secs = seconds % 60;
@@ -101,16 +91,13 @@ export async function parsePDFFile(file: File) {
       ).toString();
     }
 
-    // Read file as array buffer
     const arrayBuffer = await file.arrayBuffer();
 
-    // Load PDF document
     const loadingTask = pdfjsLib.getDocument({ data: arrayBuffer });
     const pdfDocument = await loadingTask.promise;
 
-    // Render first page as cover image
     const firstPage = await pdfDocument.getPage(1);
-    const viewport = firstPage.getViewport({ scale: 2 }); // 2x scale for better quality
+    const viewport = firstPage.getViewport({ scale: 2 });
 
     const canvas = document.createElement('canvas');
     canvas.width = viewport.width;
@@ -126,10 +113,8 @@ export async function parsePDFFile(file: File) {
       viewport: viewport,
     }).promise;
 
-    // Convert canvas to data URL
     const coverDataURL = canvas.toDataURL('image/png');
 
-    // Extract text from all pages
     let fullText = '';
 
     for (let pageNum = 1; pageNum <= pdfDocument.numPages; pageNum++) {
@@ -142,10 +127,8 @@ export async function parsePDFFile(file: File) {
       fullText += pageText + '\n';
     }
 
-    // Split text into segments for search
     const segments = splitIntoSegments(fullText);
 
-    // Clean up PDF document resources
     await pdfDocument.destroy();
 
     return {

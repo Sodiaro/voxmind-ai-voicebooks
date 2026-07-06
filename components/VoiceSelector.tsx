@@ -1,65 +1,124 @@
-'use client';
+"use client";
 
-import React from 'react';
-import { voiceOptions, voiceCategories } from '@/lib/constants';
-import { VoiceSelectorProps } from '@/types';
-import { cn } from '@/lib/utils';
-import { Check } from 'lucide-react';
+import React from "react";
+import { voiceCategories, voiceOptions } from "@/lib/constants";
+import { cn } from "@/lib/utils";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Label } from "@/components/ui/label";
+import { VoiceSelectorProps } from "@/types";
 
-const VoiceSelector = ({ value, onChange, disabled }: VoiceSelectorProps) => {
-    return (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {Object.entries(voiceCategories).map(([category, voiceKeys]) => (
-                <div key={category} className="space-y-3">
-                    <h4 className="text-sm font-semibold text-[#8B7355] uppercase tracking-wider px-1">
-                        {category} Voices
-                    </h4>
-                    <div className="space-y-2">
-                        {voiceKeys.map((key) => {
-                            const voice = voiceOptions[key as keyof typeof voiceOptions];
-                            const isSelected = value === key;
+const VoiceSelector = ({
+	value,
+	onChange,
+	disabled,
+	className,
+}: VoiceSelectorProps) => {
+	return (
+		<div className={cn("space-y-6", className)}>
+			<RadioGroup
+				value={value}
+				onValueChange={onChange}
+				disabled={disabled}
+				className="space-y-8"
+			>
+				<div className="space-y-4">
+					<h4 className="text-sm font-medium text-[#777]">Male Voices</h4>
+					<div className="voice-selector-options">
+						{voiceCategories.male.map((voiceId) => {
+							const voice = voiceOptions[voiceId as keyof typeof voiceOptions];
+							const isSelected = value === voiceId;
+							return (
+								<Label
+									key={voiceId}
+									className={cn(
+										"voice-selector-option",
+										isSelected
+											? "voice-selector-option-selected"
+											: "voice-selector-option-default",
+										disabled && "voice-selector-option-disabled",
+									)}
+								>
+									<RadioGroupItem
+										value={voiceId}
+										id={voiceId}
+										className="sr-only"
+									/>
+									<div className="flex flex-col gap-1">
+										<div className="flex items-center gap-2">
+											<div
+												className={cn(
+													"w-4 h-4 rounded-full border flex items-center justify-center",
+													isSelected ? "border-[#663820]" : "border-gray-300",
+												)}
+											>
+												{isSelected && (
+													<div className="w-2 h-2 rounded-full bg-[#663820]" />
+												)}
+											</div>
+											<span className="font-bold text-[#212a3b]">
+												{voice.name}
+											</span>
+										</div>
+										<p className="text-xs text-[#777] leading-relaxed">
+											{voice.description}
+										</p>
+									</div>
+								</Label>
+							);
+						})}
+					</div>
+				</div>
 
-                            return (
-                                <button
-                                    key={key}
-                                    type="button"
-                                    disabled={disabled}
-                                    onClick={() => onChange(key)}
-                                    className={cn(
-                                        "w-full flex items-start gap-3 p-3 rounded-xl text-left transition-all border-2",
-                                        isSelected
-                                            ? "border-[#212a3b] bg-[#212a3b]/5 shadow-sm"
-                                            : "border-transparent bg-white hover:bg-[#f8f4e9] border-[#8B7355]/5",
-                                        disabled && "opacity-50 cursor-not-allowed"
-                                    )}
-                                >
-                                    <div className={cn(
-                                        "mt-0.5 flex-shrink-0 w-5 h-5 rounded-full border-2 flex items-center justify-center transition-colors",
-                                        isSelected ? "bg-[#212a3b] border-[#212a3b]" : "border-[#8B7355]/20"
-                                    )}>
-                                        {isSelected && <Check className="w-3.5 h-3.5 text-white stroke-[3]" />}
-                                    </div>
-                                    <div className="flex-1 min-w-0">
-                                        <div className="flex items-center justify-between mb-0.5">
-                                            <span className={cn(
-                                                "font-bold truncate",
-                                                isSelected ? "text-[#212a3b]" : "text-[#3d485e]"
-                                            )}>
-                                                {voice.name}
-                                            </span>
-                                        </div>
-                                        <p className="text-xs text-[#3d485e]/70 line-clamp-2 leading-relaxed">
-                                            {voice.description}
-                                        </p>
-                                    </div>
-                                </button>
-                            );
-                        })}
-                    </div>
-                </div>
-            ))}
-        </div>
-    );
+				<div className="space-y-4">
+					<h4 className="text-sm font-medium text-[#777]">Female Voices</h4>
+					<div className="voice-selector-options">
+						{voiceCategories.female.map((voiceId) => {
+							const voice = voiceOptions[voiceId as keyof typeof voiceOptions];
+							const isSelected = value === voiceId;
+							return (
+								<Label
+									key={voiceId}
+									className={cn(
+										"voice-selector-option",
+										isSelected
+											? "voice-selector-option-selected"
+											: "voice-selector-option-default",
+										disabled && "voice-selector-option-disabled",
+									)}
+								>
+									<RadioGroupItem
+										value={voiceId}
+										id={voiceId}
+										className="sr-only"
+									/>
+									<div className="flex flex-col gap-1">
+										<div className="flex items-center gap-2">
+											<div
+												className={cn(
+													"w-4 h-4 rounded-full border flex items-center justify-center",
+													isSelected ? "border-[#663820]" : "border-gray-300",
+												)}
+											>
+												{isSelected && (
+													<div className="w-2 h-2 rounded-full bg-[#663820]" />
+												)}
+											</div>
+											<span className="font-bold text-[#212a3b]">
+												{voice.name}
+											</span>
+										</div>
+										<p className="text-xs text-[#777] leading-relaxed">
+											{voice.description}
+										</p>
+									</div>
+								</Label>
+							);
+						})}
+					</div>
+				</div>
+			</RadioGroup>
+		</div>
+	);
 };
 
 export default VoiceSelector;
