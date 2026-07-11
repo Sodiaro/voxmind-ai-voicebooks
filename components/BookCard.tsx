@@ -1,11 +1,12 @@
 import Link from "next/link";
 import {BookCardProps} from "@/types";
 import Image from "next/image";
+import DeleteBookButton from "@/components/DeleteBookButton";
 
-const BookCard = ({ title, author, coverURL, slug }: BookCardProps) => {
+const BookCard = ({ _id, title, author, coverURL, slug }: BookCardProps) => {
     return (
-        <Link href={`/books/${slug}`}>
-            <article className="book-card">
+        <article className="book-card">
+            <Link href={`/books/${slug}`} className="book-card-link">
                 <figure className="book-card-figure">
                     <div className="book-card-cover-wrapper">
                         <Image src={coverURL} alt={title} width={133} height={200} className="book-card-cover" />
@@ -16,8 +17,10 @@ const BookCard = ({ title, author, coverURL, slug }: BookCardProps) => {
                         <p className="book-card-author">{author}</p>
                     </figcaption>
                 </figure>
-            </article>
-        </Link>
+            </Link>
+
+            <DeleteBookButton bookId={_id} bookTitle={title} iconOnly />
+        </article>
     )
 }
 export default BookCard

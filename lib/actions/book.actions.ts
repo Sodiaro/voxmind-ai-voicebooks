@@ -5,8 +5,11 @@ import {connectToDatabase} from "@/database/mongoose";
 import {escapeRegex, generateSlug, serializeData} from "@/lib/utils";
 import Book from "@/database/models/book.model";
 import BookSegment from "@/database/models/book-segment.model";
+import VoiceSession from "@/database/models/voice-session.model";
 import mongoose from "mongoose";
 import {auth} from "@clerk/nextjs/server";
+import { del } from "@vercel/blob";
+import { revalidatePath } from "next/cache";
 
 export const getAllBooks = async (search?: string) => {
     try {
@@ -164,6 +167,57 @@ export const getBookBySlug = async (slug: string) => {
         console.error('Error fetching book by slug', e);
         return {
             success: false, error: e
+        }
+    }
+}
+
+export const deleteBook = async (bookId: string) => {
+    try {
+        await connectToDatabase();
+
+        const { userId } = await auth();
+
+        if (!userId) {
+            return { success: false, error: "Unauthorized" };
+        }
+
+        if (!mongoose.Types.ObjectId.isValid(bookId)) {
+            return { success: false, error: "Invalid book id" };
+        }
+
+        const bookObjectId = new mongoose.Types.ObjectId(bookId);
+        const book = await Book.findOne({ _id: bookObjectId, clerkId: userId }).lean();
+
+        if (!book) {
+            return { success: false, error: "Book not found" };
+        }
+
+        await Promise.all([
+            BookSegment.deleteMany({ bookId: bookObjectId, clerkId: userId }),
+            VoiceSession.deleteMany({ bookId: bookObjectId, clerkId: userId }),
+            Book.deleteOne({ _id: bookObjectId, clerkId: userId }),
+        ]);
+
+        const blobsToDelete = [book.fileURL, book.coverURL].filter(Boolean) as string[];
+
+        if (blobsToDelete.length > 0) {
+            try {
+                await del(blobsToDelete);
+            } catch (error) {
+                console.error("Error deleting book blobs", error);
+            }
+        }
+
+        revalidatePath("/");
+        revalidatePath(`/books/${book.slug}`);
+
+        return { success: true };
+    } catch (e) {
+        console.error("Error deleting book", e);
+
+        return {
+            success: false,
+            error: e instanceof Error ? e.message : "Failed to delete book",
         }
     }
 }

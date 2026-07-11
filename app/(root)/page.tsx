@@ -21,7 +21,7 @@ const Page = async ({ searchParams }: { searchParams: Promise<{ query?: string }
 
       <div className="library-books-grid">
         {books.map((book: { _id: string; title: string; author: string; coverURL: string; slug: string }) => (
-          <BookCard key={book._id} title={book.title} author={book.author} coverURL={book.coverURL} slug={book.slug} />
+          <BookCard key={book._id} _id={book._id} title={book.title} author={book.author} coverURL={book.coverURL} slug={book.slug} />
         ))}
       </div>
     </main>
